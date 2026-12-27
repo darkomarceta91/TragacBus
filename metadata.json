@@ -1,0 +1,6 @@
+{
+  "name": "BL BUS",
+  "description": "Gradski prevoz Banja Luka – mapa autobuskih linija, stanica, lokacije korisnika i dolazaka u realnom vremenu.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

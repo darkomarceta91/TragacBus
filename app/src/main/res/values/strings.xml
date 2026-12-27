@@ -1,0 +1,474 @@
+<resources>
+    <string name="app_name">BL BUS</string>
+    <string name="app_subtitle">Banja Luka</string>
+
+    <!-- Actions & Navigation -->
+    <string name="action_filter_lines">Linije</string>
+    <string name="action_clear_filter">Poništi</string>
+    <string name="action_my_location">Moja lokacija</string>
+    <string name="action_follow_location">Praćenje uključeno</string>
+    <string name="action_refresh">Osvježi</string>
+    <string name="action_close">Zatvori</string>
+    <string name="action_info">Izvor podataka</string>
+    <string name="action_apply">Primijeni</string>
+    <string name="action_confirm">Potvrdi</string>
+    <string name="action_plan_trip">Planiraj</string>
+    <string name="action_select_all">Sve linije</string>
+    <string name="action_clear_all">Ukloni izbor</string>
+    <string name="action_show_route">Prikaži trasu</string>
+    <string name="action_grant_location">Dozvoli lokaciju</string>
+
+    <!-- Map & Location -->
+    <string name="map_attribution">© OpenFreeMap · © OpenMapTiles · © OpenStreetMap</string>
+    <string name="cd_toggle_camera_tilt">Promijeni ugao kamere (3D / 2D)</string>
+    <string name="cd_compass_reset_north">Kompas – vrati mapu na sjever</string>
+    <string name="cd_compass_follow_heading">Kompas – prati orijentaciju telefona (dodirni za sjever)</string>
+    <string name="cd_compass_north_up">Kompas – sjever gore (dodirni za praćenje orijentacije)</string>
+    <string name="compass_mode_follow_status">Kompas prati orijentaciju telefona</string>
+    <string name="compass_mode_north_status">Mapa je okrenuta prema sjeveru</string>
+    <string name="compass_sensor_unavailable">Senzor orijentacije nije dostupan na uređaju.</string>
+    <string name="camera_mode_3d">3D</string>
+    <string name="camera_mode_2d">2D</string>
+    <string name="location_permission_title">Lokacija korisnika</string>
+    <string name="location_permission_desc">Omogućite pristup lokaciji kako biste vidjeli svoj položaj i najbliže stanice u Banjoj Luci.</string>
+    <string name="location_denied_banner">Lokacija nije omogućena</string>
+    <string name="location_gps_disabled">GPS je isključen na uređaju</string>
+    <string name="location_tracking_paused">Praćenje pauzirano · Dodirni za povratak</string>
+    <string name="map_load_error">Mapa trenutno nije dostupna (provjeri internet vezu).</string>
+    <string name="action_retry">Ponovi</string>
+
+    <!-- Filter -->
+    <string name="filter_sheet_title">Linije i slojevi</string>
+    <string name="filter_search_placeholder">Pretraži broj ili naziv linije</string>
+    <string name="filter_empty_results">Nema pronađenih linija za zadati upit.</string>
+    <string name="filter_active_count">%1$d odabrano</string>
+    <string name="filter_all_lines">Sve linije</string>
+    <string name="filter_selected_lines">Odabrane linije</string>
+    <string name="filter_layers_title">Prikaz na mapi</string>
+    <string name="filter_toggle_routes">Prikaži linije</string>
+    <string name="filter_toggle_stops">Prikaži stanice</string>
+    <string name="filter_toggle_buses">Prikaži autobuse</string>
+    <string name="filter_none_selected_hint">Nijedna linija nije odabrana. Odaberi jednu ili više linija ispod ili pređi na „Sve linije”.</string>
+    <string name="filter_line_no_gps">Bez GPS-a</string>
+    <string name="filter_line_no_active_bus">Nema aktivnih vozila</string>
+    <string name="filter_line_active_buses">%1$d aktivno</string>
+    <string name="filter_line_stale_buses">%1$d zastarjelo</string>
+    <string name="filter_button_with_count">Linije · %1$d</string>
+    <string name="filter_button_all">Sve linije</string>
+
+    <!-- Stop Arrivals Sheet -->
+    <string name="stop_label_prefix">STANICA</string>
+    <string name="stop_lines_label">Linije na stajalištu</string>
+    <string name="stop_arrivals_title">Dolasci autobusa</string>
+    <string name="stop_sort_by_time">Po vremenu</string>
+    <string name="stop_sort_by_line">Po liniji</string>
+    <string name="eta_unavailable">Vrijeme dolaska trenutno nije dostupno.</string>
+    <string name="eta_minutes_format">%1$d min</string>
+    <string name="eta_now">Dolazi</string>
+    <string name="schedule_prefix">Red vožnje: %1$s</string>
+    <string name="direction_prefix">Smjer: %1$s</string>
+    <string name="eta_badge_live">GPS procjena</string>
+    <string name="eta_badge_schedule">Red vožnje</string>
+    <string name="eta_badge_unavailable">Bez procjene</string>
+    <string name="stop_no_arrivals">Trenutno nema evidentiranih dolazaka za ovu stanicu.</string>
+
+    <!-- Bus Details Card -->
+    <string name="bus_tracker_id">Vozilo: %1$s</string>
+    <string name="bus_updated_seconds">Ažurirano prije %1$d s</string>
+    <string name="bus_speed_kmh">Brzina: %1$d km/h</string>
+    <string name="bus_heading_label">Smjer: %1$s</string>
+    <string name="bus_category_urban">Gradska linija</string>
+    <string name="bus_category_suburban">Prigradska linija</string>
+    <string name="bus_track_this_button">Prati ovaj autobus</string>
+    <string name="bus_distance_from_stop">Udaljenost od stanice: %1$s</string>
+    <string name="bus_eta_arrival_format">Dolazak za %1$d min</string>
+    <string name="bus_eta_approaching">Uskoro stiže!</string>
+    <string name="bus_label_with_id">Autobus %1$s</string>
+    <string name="bus_age_minutes">Ažurirano prije %1$d min</string>
+    <string name="stop_line_no_active_vehicles">Trenutno nema aktivnog autobusa</string>
+    <string name="stop_line_stale_gps">Zastarjeli GPS podaci</string>
+    <string name="stop_line_no_reliable_eta">Bez pouzdane procjene dolaska</string>
+    <string name="stop_disambiguation_title">Odaberi stanicu</string>
+    <string name="stop_disambiguation_subtitle">Više stanica se nalazi veoma blizu dodirnute tačke.</string>
+
+    <!-- Active Live Bus Tracking -->
+    <string name="tracking_status_live">LIVE</string>
+    <string name="tracking_status_stale">ZASTARJELI PODACI</string>
+    <string name="tracking_status_unavailable">VOZILO NIJE DOSTUPNO</string>
+    <string name="tracking_approaching_banner">Autobus je blizu stanice!</string>
+    <string name="tracking_stop_waiting">Stanica čekanja: %1$s</string>
+    <string name="tracking_vehicle_label">Praćeno vozilo: %1$s</string>
+    <string name="tracking_vehicle_none">Vozilo nije dodijeljeno</string>
+    <string name="tracking_eta_unavailable">ETA trenutno nije pouzdano dostupan</string>
+    <string name="tracking_user_distance">Vaša udaljenost od stanice: %1$s</string>
+    <string name="tracking_user_gps_stale">Vaša GPS lokacija je zastarjela (%1$s)</string>
+    <string name="tracking_user_gps_unavailable">Vaša GPS lokacija trenutno nije dostupna</string>
+    <string name="tracking_refocus_button">Ponovo fokusiraj</string>
+    <string name="tracking_stop_button">Završi praćenje</string>
+    <string name="tracking_last_update_sec">Zadnji GPS: prije %1$d s</string>
+    <string name="tracking_last_update_min">Zadnji GPS: prije %1$d min</string>
+    <string name="tracking_last_update_unknown">Zadnji GPS: nije dostupno</string>
+    <string name="tracking_transfer_info">Presjedanje: %1$s → linija %2$s</string>
+    <string name="tracking_arrived_banner">Autobus je stigao na stanicu.</string>
+    <string name="tracking_off_route_banner">Autobus nije na očekivanoj trasi — procjena dolaska nije dostupna.</string>
+    <string name="tracking_opposite_dir_banner">Autobus se kreće u suprotnom smjeru — procjena dolaska nije dostupna.</string>
+    <string name="cd_stop_bus_tracking">Zatvori praćenje autobusa i vrati mapu</string>
+
+    <!-- Status & Data Source Sheet -->
+    <string name="data_source_title">Podešavanja</string>
+    <string name="appearance_section_title">Izgled</string>
+    <string name="appearance_light">Svijetla</string>
+    <string name="appearance_dark">Tamna</string>
+    <string name="appearance_system">Automatski (prema sistemu)</string>
+    <string name="data_section_title">Izvor podataka</string>
+    <string name="data_source_mock">Lokalni podaci</string>
+    <string name="data_source_mock_desc">Koristi lokalno sačuvane trase Banje Luke i procjenu dolazaka bez mreže.</string>
+    <string name="data_source_live">BLinfo uživo (blinfo.eu)</string>
+    <string name="data_source_live_desc">Povezuje se na https://blinfo.eu/api/live.php. Dozvola za nezavisnu redistribuciju nije potvrđena; koristi se isključivo javni endpoint bez tokena ili kolačića.</string>
+    <string name="status_live_count">%1$d aktivnih vozila</string>
+    <string name="status_mock_badge">LOKALNO</string>
+    <string name="status_live_badge">UŽIVO</string>
+    <string name="status_error_fallback">Live API nedostupan. Prikazani su lokalni podaci.</string>
+    <string name="status_error_live_unavailable">Veza sa BLinfo live servisom trenutno nije dostupna.</string>
+    <string name="status_error_live_stale">Live servis ne odgovara — prikazane su posljednje poznate pozicije (zastarjelo).</string>
+    <string name="status_loading">Učitavanje podataka…</string>
+    <string name="map_layer_title">Stil mape</string>
+    <string name="map_layer_light">BL BUS stil</string>
+    <string name="map_layer_osm">OpenFreeMap Liberty</string>
+    <string name="about_section_title">O aplikaciji</string>
+    <string name="about_app_desc">Gradski prevoz Banja Luka · 24 autobuske linije</string>
+    <string name="author_signature">by darkom91</string>
+
+    <!-- Home Planner Panel -->
+    <string name="home_greeting_title">Gdje ideš danas?</string>
+    <string name="home_origin_label">Polazak</string>
+    <string name="home_origin_my_location">Moja lokacija</string>
+    <string name="home_origin_fallback_boska">Centar (Boska)</string>
+    <string name="home_origin_gps_off">Bez GPS-a · dodirni za izbor</string>
+    <string name="home_destination_label">Destinacija</string>
+    <string name="home_destination_placeholder">Unesi odredište</string>
+    <string name="home_search_button">Pronađi autobus</string>
+    <string name="home_explore_all_lines">Istraži sve linije</string>
+    <string name="home_show_all_routes">Prikaži sve trase</string>
+    <string name="home_hide_all_routes">Sakrij trase</string>
+    <string name="home_no_direct_route">Nema direktne linije između ove dvije stanice.</string>
+    <string name="home_collapse_panel">Sakrij pretragu</string>
+    <string name="home_expand_panel">Gdje ideš?</string>
+    <string name="home_swap_stops">Zamijeni polazak i odredište</string>
+    <string name="home_clear_stops">Očisti unos</string>
+    <string name="home_gps_note_manual">GPS nije uključen · koristi se Centar (Boska)</string>
+    <string name="home_route_found_format">Linija %1$s · najbliža stanica: %2$s</string>
+
+    <!-- New 3-Step Destination-First Flow -->
+    <string name="flow_step_destination">Destinacija</string>
+    <string name="flow_step_origin">Polazak</string>
+    <string name="flow_step_results">Rezultati</string>
+    <string name="flow_dest_question">Gdje želiš da ideš?</string>
+    <string name="flow_dest_field_placeholder">Pretraži naselje, ulicu, školu, bolnicu, stanicu…</string>
+    <string name="flow_origin_question">Odakle polaziš?</string>
+    <string name="flow_origin_gps_title">Moja trenutna lokacija</string>
+    <string name="flow_origin_gps_subtitle">Pronađi odgovarajuću polaznu stanicu u mojoj blizini.</string>
+    <string name="flow_origin_manual_title">Odaberi polaznu stanicu</string>
+    <string name="flow_origin_manual_subtitle">Sam izaberi stanicu sa koje želiš krenuti.</string>
+    <string name="flow_origin_gps_waiting">Tražimo tvoju stvarnu GPS lokaciju…</string>
+    <string name="flow_origin_gps_denied">GPS dozvola nije odobrena. Odaberi polaznu stanicu ručno.</string>
+    <string name="flow_origin_gps_unavailable">Trenutna GPS lokacija nije dostupna ili je izvan Banje Luke. Odaberi polaznu stanicu ručno.</string>
+    <string name="flow_manual_map_banner_title">Odaberi polaznu stanicu na mapi</string>
+    <string name="flow_manual_map_banner_subtitle">Dodirni marker stanice ili je pronađi po nazivu (399 stanica).</string>
+    <string name="flow_manual_search_stops_button">Pretraži stanice</string>
+    <string name="flow_back_button">Nazad</string>
+    <string name="flow_new_trip_button">Novo putovanje</string>
+    <string name="flow_view_options_button">Sve opcije</string>
+    <string name="flow_change_origin_button">Promijeni polazak</string>
+    <string name="flow_change_dest_button">Promijeni destinaciju</string>
+    <string name="flow_origin_label_gps">Moja GPS lokacija</string>
+    <string name="flow_map_show_all_lines">Prikaži sve linije</string>
+    <string name="flow_mode_relevant_lines">Odabrane linije</string>
+    <string name="flow_mode_all_lines">Sve linije</string>
+    <string name="flow_selected_stop_id_hint">Fizička stanica: %1$s</string>
+
+
+    <!-- Stop Search Picker -->
+    <string name="picker_origin_title">Izaberi polazak</string>
+    <string name="picker_destination_title">Izaberi odredište</string>
+    <string name="picker_search_hint">Pretraži naziv stanice</string>
+    <string name="picker_use_my_location">Koristi moju trenutnu lokaciju</string>
+    <string name="picker_use_my_location_sub">Zatražiće dozvolu za lokaciju</string>
+    <string name="picker_use_boska_center">Centar – Robna kuća Boska</string>
+    <string name="picker_use_boska_center_sub">Nastavi bez GPS-a</string>
+    <string name="picker_empty_results">Nema pronađenih stanica za zadati upit.</string>
+    <string name="picker_stops_count">%1$d stanica</string>
+    <string name="picker_line_count_format">%1$d linija</string>
+    <string name="picker_direction_label">Smjer: %1$s</string>
+    <string name="picker_distance_meters">%1$d m</string>
+    <string name="picker_distance_km">%1$.1f km</string>
+    <string name="picker_lines_prefix">Linije: %1$s</string>
+
+    <!-- Destination Search & Journey Planner -->
+    <string name="dest_search_title">Gdje ideš?</string>
+    <string name="dest_search_placeholder">Prodavnica, škola, bolnica, ulica…</string>
+    <string name="dest_search_loading">Tražim lokacije u Banjoj Luci…</string>
+    <string name="dest_search_hint">Upiši npr. Delta Planet, UKC RS, Gimnazija, Lazarevo ili Borik</string>
+    <string name="dest_search_empty">Nema rezultata. Pokušaj sa kraćim nazivom ili imenom ulice.</string>
+    <string name="dest_source_osm_place">Lokacija · OpenStreetMap</string>
+    <string name="dest_source_bus_stop">Autobuska stanica</string>
+
+    <string name="journey_results_title">Predložene linije</string>
+    <string name="journey_results_subtitle">Direktne i rute sa presjedanjem sortirane po praktičnosti</string>
+    <string name="journey_recommended_badge">Najpraktičnije</string>
+    <string name="journey_fastest_badge">Najbrže</string>
+    <string name="journey_least_walk_badge">Najmanje pješačenja</string>
+    <string name="journey_fewest_tx_badge">Najmanje presjedanja</string>
+    <string name="journey_direct_badge">Direktno</string>
+    <string name="journey_one_transfer_badge">1 presjedanje</string>
+    <string name="journey_multi_transfer_badge">%1$d presjedanja</string>
+    <string name="journey_no_direct_title">Trenutno nema aktivnih autobusa za ovo putovanje.</string>
+    <string name="journey_no_direct_body">Preporučujemo isključivo linije sa stvarnim aktivnim autobusima na mapi u odgovarajućem smjeru. Pokušaj ponovo kasnije ili istraži sve linije.</string>
+    <string name="journey_graph_found_no_bus_title">Pronađena je ruta, ali nema aktivnog autobusa</string>
+    <string name="journey_searching_title">Pronalazimo najbolju rutu…</string>
+    <string name="journey_searching_subtitle">Provjeravamo direktne linije i presjedanja</string>
+    <string name="journey_search_error_title">Pretraga nije uspjela</string>
+    <string name="journey_walk_to_stop">Pješke do polazne stanice: %1$s (%2$d min)</string>
+    <string name="journey_walk_between_stops">Pješke do druge stanice: %1$s (%2$d min)</string>
+    <string name="journey_walk_from_stop">Pješke do destinacije: %1$s (%2$d min)</string>
+    <string name="journey_walk_approx_badge">okvirno</string>
+    <string name="journey_walk_street_badge">ulicom</string>
+    <string name="journey_board_label">Ulaz</string>
+    <string name="journey_alight_label">Izlaz</string>
+    <string name="journey_transfer_label">Presjedanje</string>
+    <string name="journey_stops_count">%1$d stanica</string>
+    <string name="journey_stops_one">1 stanica</string>
+    <string name="journey_ride_duration">Vožnja: ~%1$d min</string>
+    <string name="journey_total_time">~%1$d min ukupno</string>
+    <string name="journey_total_walk">Ukupno pješačenja: %1$s</string>
+    <string name="journey_eta_unavailable_short">Vrijeme dolaska nije dostupno</string>
+    <string name="journey_missed_earlier_next">Raniji za %1$d min (ne stižeš pješke) · prikazan sljedeći</string>
+    <string name="journey_missed_earlier_only">Prvi za %1$d min (možda ne stižeš pješke)</string>
+    <string name="journey_direction_unverified">Smjer na mapi nije potvrđen (provjeri stajalište)</string>
+    <string name="journey_transfer_same_stop">Presjedanje na istoj stanici · linija %1$s</string>
+    <string name="journey_next_bus_alt">Sljedeći za %1$d min</string>
+    <string name="journey_transfer_road_warning">Provjeri bezbjedan pješački prelaz preko saobraćajnice</string>
+    <string name="journey_option_title_direct">Opcija %1$d – Direktno putovanje</string>
+    <string name="journey_option_title_transfer">Opcija %1$d – Putovanje sa presjedanjem</string>
+    <string name="journey_status_live_badge">LIVE</string>
+    <string name="journey_status_planned_badge">Planirani polazak</string>
+    <string name="journey_status_turnaround_badge">Prvo se okreće</string>
+    <string name="journey_planned_depart_format">Polazi u %1$s iz %2$s</string>
+    <string name="journey_planned_past_format">Planirano u %1$s iz %2$s</string>
+    <string name="journey_confirmed_depart_format">Krenuo u %1$s iz %2$s</string>
+    <string name="journey_planned_eta_honest">Vrijeme dolaska na ovu stanicu trenutno nije moguće pouzdano procijeniti.</string>
+    <string name="journey_timeline_title">Tvoje putovanje</string>
+    <string name="journey_timeline_walk_to_stop">Pješke do polazne stanice</string>
+    <string name="journey_timeline_walk_unavailable">Pješačka ruta trenutno nije dostupna</string>
+    <string name="journey_timeline_board_stop">Polazna stanica</string>
+    <string name="journey_timeline_ride_bus">Vožnja autobusom</string>
+    <string name="journey_timeline_transfer">Presjedanje</string>
+    <string name="journey_timeline_destination">Odredište</string>
+    <string name="journey_walk_distance_min">%1$s · ~%2$d min</string>
+    <string name="journey_collapsed_next_walk">Pješke do stanice %1$s</string>
+    <string name="journey_collapsed_next_wait">Čekanje linije %1$s</string>
+    <string name="journey_collapsed_next_ride">Vožnja linijom %1$s</string>
+    <string name="journey_collapsed_next_transfer">Presjedanje na liniju %1$s</string>
+
+    <!-- Stop Arrival Statuses -->
+    <string name="stop_status_approaching">DOLAZI NA OVU STANICU</string>
+    <string name="stop_status_turnaround">PRVO SE OKREĆE</string>
+    <string name="stop_status_planned">PLANIRANI POLAZAK</string>
+    <string name="stop_status_unavailable">NEMA POTVRĐENOG POLASKA</string>
+    <string name="stop_eta_approx_min">Stiže za približno %1$d min</string>
+    <string name="stop_turnaround_terminus_format">Okretište: %1$s · Planirani polazak: %2$s</string>
+    <string name="stop_turnaround_terminus_only">Okretište: %1$s</string>
+    <string name="stop_turnaround_honest_note">Autobus prvo treba da se okrene i krene iz %1$s. Vrijeme dolaska na ovu stanicu trenutno nije moguće pouzdano procijeniti.</string>
+    <string name="stop_no_confirmed_departure">Trenutno nema potvrđenog polaska prema ovoj stanici.</string>
+
+    <string name="journey_details_title">Detalji putovanja</string>
+    <string name="journey_step_walk_board">Polazna stanica: %1$s</string>
+    <string name="journey_step_wait_line">Sačekaj liniju %1$s</string>
+    <string name="journey_step_ride_line">Vozi se linijom %1$s prema %2$s</string>
+    <string name="journey_step_transfer">Presjedanje: %1$s → %2$s (linija %3$s)</string>
+    <string name="journey_step_alight">Završna stanica: %1$s</string>
+    <string name="journey_step_walk_dest">Odredište: %1$s</string>
+    <string name="journey_distance_info">Udaljenost: %1$s</string>
+    <string name="journey_distance_to_dest">Udaljenost od odredišta: %1$s</string>
+    <string name="journey_track_button">Prati putovanje</string>
+    <string name="journey_stop_tracking_button">Završi praćenje</string>
+    <string name="journey_back_to_results">Sve opcije</string>
+    <string name="journey_tracking_active">Praćenje putovanja aktivno</string>
+    <string name="journey_remaining_stops">Preostalo stanica: %1$d</string>
+    <string name="journey_walk_approx_note">Udaljenosti su informativne.</string>
+    <string name="journey_refocus_button">Ponovo fokusiraj</string>
+    <string name="journey_early_alight_button">Izađi ranije ovdje</string>
+    <string name="journey_turnaround_badge">Okretanje na kraju linije</string>
+    <string name="journey_turnaround_note">Ide u suprotnom smjeru – okreće se kod: %1$s (procjena)</string>
+    <string name="journey_eta_unreliable">Dolazak nije moguće pouzdano procijeniti</string>
+    <string name="journey_bus_unavailable">Lokacija autobusa više nije dostupna</string>
+    <string name="journey_bus_distance_to_stop">Autobus %1$s: %2$s od stanice</string>
+    <string name="journey_bus_live_status">Autobus %1$s · %2$s od polazne stanice · LIVE</string>
+    <string name="journey_bus_stale_status">Autobus %1$s · ZASTARJELI PODACI</string>
+    <string name="journey_bus_located_status">Autobus %1$s je na mapi</string>
+    <string name="journey_direction_ambiguous_title">Smjer nije pouzdano potvrđen</string>
+    <string name="journey_direction_ambiguous_alts">Provjeri stanice: %1$s</string>
+    <string name="journey_collapsed_live">Aktivan</string>
+    <string name="journey_collapsed_stale">Zastarjelo</string>
+    <string name="journey_collapsed_unavailable">Bez GPS-a</string>
+    <string name="journey_collapsed_nav">Navigacija</string>
+    <string name="cd_collapse_journey_panel">Smanji detalje putovanja</string>
+    <string name="cd_expand_journey_panel">Prikaži detalje putovanja</string>
+    <string name="walking_nav_lead_to_stop">Vodi me do stanice</string>
+    <string name="walking_nav_start_to_stop">Pješke do stanice</string>
+    <string name="walking_nav_start_to_dest">Pješke do cilja</string>
+    <string name="walking_nav_stop_button">Zaustavi</string>
+    <string name="walking_nav_rerouting">Preračunavamo pješačku rutu…</string>
+    <string name="walking_nav_off_route">Skrenuli ste s rute – preračunavanje…</string>
+    <string name="walking_nav_arrived_stop">Stigao si do stanice</string>
+    <string name="walking_nav_arrived_dest">Stigao si do cilja</string>
+    <string name="walking_arrived_banner_title">STIGLI STE NA STANICU!</string>
+    <string name="walking_arrived_eta_body">Vaš autobus stiže za približno %1$d min.</string>
+    <string name="walking_arrived_no_gps_body">Trenutno nema pouzdanih GPS podataka za dolazak autobusa.</string>
+    <string name="walking_nav_gps_unavailable">GPS lokacija nije dostupna za pješačku navigaciju.</string>
+    <string name="walking_nav_unavailable">Pješačko rutiranje trenutno nije dostupno.</string>
+    <string name="walking_nav_provider_osm">OSM pješačka ruta</string>
+    <string name="walking_nav_provider_local">Lokalna pješačka ruta</string>
+    <string name="walking_nav_to_stop_label">Do stanice: %1$s</string>
+    <string name="walking_nav_to_dest_label">Do cilja: %1$s</string>
+
+    <!-- Diagnostics -->
+    <string name="debug_mode_title">Dijagnostika linija</string>
+    <string name="debug_mode_desc">Prikazuje kvalitet geometrije linija, prekide trase i tehničke detalje vozila.</string>
+    <string name="debug_open_button">Otvori dijagnostiku</string>
+    <string name="debug_sheet_title">BL BUS Dijagnostika</string>
+    <string name="debug_tab_lines">Linije</string>
+    <string name="debug_tab_13b">13B prekid</string>
+    <string name="debug_tab_vehicles">Vozila</string>
+    <string name="debug_tab_scenarios">Provjere</string>
+    <string name="debug_chip_label">INFO</string>
+    <string name="debug_planned_only_banner">Planirana kombinacija linija – bez potvrđenog vremena dolaska (GPS nedostupan).</string>
+    <string name="debug_gap_show_on_map">Prikaži prekid 13B na mapi</string>
+    <string name="debug_gap_hide_on_map">Sakrij prekid 13B sa mape</string>
+    <string name="debug_focus_gap">Zumiraj na prekid</string>
+    <string name="debug_no_vehicles">Trenutno nema primljenih vozila iz izvora podataka.</string>
+
+    <!-- Splash / Loading Screen -->
+    <string name="splash_tagline">Pronalazimo najbolju rutu za vas…</string>
+    <string name="splash_status_initializing">Pokrećemo BL BUS…</string>
+    <string name="splash_status_loading_routes">Učitavamo autobuske linije…</string>
+    <string name="splash_status_preparing_map">Pripremamo mapu…</string>
+    <string name="splash_status_connecting_buses">Povezujemo se sa autobusima…</string>
+    <string name="splash_status_ready">Sve je spremno!</string>
+    <string name="splash_slow_hint">Učitavanje traje nešto duže – provjerite internet vezu…</string>
+    <string name="splash_offline_map_notice">Offline režim: prikazujemo lokalne linije dok mapa ne bude dostupna.</string>
+    <string name="splash_offline_bus_notice">Trenutno nema veze sa živim autobusima; koriste se lokalni podaci.</string>
+    <string name="splash_gps_unavailable_notice">GPS nije omogućen – aplikacija se pokreće bez vaše lokacije.</string>
+    <string name="intro_powered_by_tragac">Powered by Tragac</string>
+    <string name="intro_all_rights_reserved">All rights reserved!</string>
+    <string name="intro_brand_bl_bus">BL BUS</string>
+    <string name="intro_city_subtitle">BANJA LUKA · 3D</string>
+    <string name="intro_background_sync_label">Učitavamo uživo podatke…</string>
+    <string name="intro_offline_sync_label">Offline režim · lokalne linije</string>
+
+    <!-- Accessibility -->
+    <string name="cd_bus_marker">Autobus linije %1$s</string>
+    <string name="cd_stop_marker">Stanica %1$s</string>
+    <string name="cd_user_location">Vaša trenutna lokacija</string>
+    <string name="cd_recenter_map">Vrati mapu na trenutnu lokaciju</string>
+    <string name="cd_open_filter">Otvori filter linija</string>
+    <string name="cd_open_info">Otvori informacije o izvoru podataka</string>
+    <string name="cd_refresh_buses">Osvježi pozicije autobusa</string>
+    <string name="cd_collapse_home_panel">Smanji karticu za pretragu</string>
+    <string name="cd_expand_home_panel">Otvori karticu za pretragu</string>
+
+    <!-- Terminal Timetable (strictly separated from live GPS) -->
+    <string name="schedule_button_label">Red vožnje</string>
+    <string name="cd_open_schedule">Otvori red vožnje polazaka sa okretišta</string>
+    <string name="schedule_sheet_title">Red vožnje · Okretišta</string>
+    <string name="schedule_sheet_subtitle">Planirani polasci sa početnih okretišta (odvojeno od GPS-a)</string>
+    <string name="schedule_day_auto">Danas</string>
+    <string name="schedule_day_workday">Radni dan</string>
+    <string name="schedule_day_saturday">Subota</string>
+    <string name="schedule_day_sunday">Nedjelja</string>
+    <string name="schedule_validity_valid">VAŽEĆI · %1$s – %2$s</string>
+    <string name="schedule_validity_review">POTREBNA PROVJERA</string>
+    <string name="schedule_validity_active_2026">RED VOŽNJE 2026 · 24 gradske linije</string>
+    <string name="schedule_holiday_unconfirmed">Kalendar praznika nije učitan — prikaz po danu u sedmici.</string>
+    <string name="schedule_last_departure_planned">Prethodni planirani</string>
+    <string name="schedule_last_departure_confirmed">Krenuo (GPS)</string>
+    <string name="schedule_next_departure">Sljedeći polazak</string>
+    <string name="schedule_departs_from_format">Polazi u %1$s iz %2$s</string>
+    <string name="schedule_planned_from_format">Planirano u %1$s iz %2$s</string>
+    <string name="schedule_started_from_format">Krenuo u %1$s iz %2$s</string>
+    <string name="schedule_in_minutes">za %1$d min</string>
+    <string name="schedule_no_gps_confirmed">Autobus nije potvrđen GPS-om.</string>
+    <string name="schedule_show_all_departures">Prikaži sve polaske (%1$d)</string>
+    <string name="schedule_hide_departures">Sakrij listu polazaka</string>
+    <string name="schedule_missing_line_active">Linija %1$s trenutno nije pronađena u redu vožnje 2026.</string>
+    <string name="schedule_mapping_review_badge">Mapiranje: potrebna provjera</string>
+    <string name="schedule_needs_review_badge">NEEDS_REVIEW</string>
+    <string name="schedule_unmapped_section">Prigradske linije van kataloga (%1$d)</string>
+    <string name="schedule_unmapped_note">Nisu dio 24 gradske linije i ne koriste se u planeru.</string>
+    <string name="schedule_regime_regular">Redovni*</string>
+    <string name="schedule_regime_reduced">Redukovani** (raspust)</string>
+    <string name="schedule_validity_active_2026_detail">Prikazuju se izvorni polasci iz PDF baza 2026. Planirani polasci nisu potvrđeni GPS dolasci.</string>
+    <string name="schedule_conflict_warning">⚠ Detektovano preklapanje %1$d važećih verzija reda vožnje.</string>
+    <string name="schedule_last_checked">Provjereno: %1$s</string>
+    <string name="schedule_line_source">PDF dokument: %1$s</string>
+    <string name="schedule_school_break_unconfirmed">Kalendar školskog raspusta nije učitan — režim (redovni/redukovani) nije automatski potvrđen.</string>
+    <string name="schedule_code_legend_title">Legenda oznaka:</string>
+
+    <!-- ETA Confidence & Passed Bus Recovery -->
+    <string name="eta_soon">Uskoro</string>
+    <string name="eta_approx_minutes_format">~%1$d min</string>
+    <string name="eta_low_confidence">Vrijeme dolaska nije pouzdano dostupno</string>
+    <string name="tracking_status_passed">PROŠAO JE</string>
+    <string name="passed_bus_card_title">Autobus je već prošao ovu stanicu.</string>
+    <string name="passed_bus_card_body">Želite li da pogledate kada sljedeći autobus na ovoj liniji prolazi kroz istu stanicu?</string>
+    <string name="passed_bus_show_next_button">Prikaži sljedeći polazak</string>
+    <string name="passed_bus_next_planned_title">Sljedeći planirani polazak (red vožnje 2026)</string>
+    <string name="passed_bus_next_planned_format">Polazi u %1$s iz %2$s</string>
+    <string name="passed_bus_next_planned_none">Trenutno nema narednog planiranog polaska u redu vožnje 2026.</string>
+    <string name="passed_bus_next_live_title">Drugo LIVE vozilo koje dolazi</string>
+    <string name="passed_bus_next_live_eta">Autobus %1$s · ~%2$d min (LIVE)</string>
+
+    <!-- Walk View Recenter -->
+    <string name="walk_recenter_view_button">Vrati pogled</string>
+    <string name="cd_walk_recenter_view">Vrati kameru na bliski 3D prikaz praćenja</string>
+
+    <!-- Destination History & Favorites -->
+    <string name="dest_favorites_title">Omiljene lokacije</string>
+    <string name="dest_recents_title">Nedavno tražene</string>
+    <string name="dest_save_favorite">Sačuvaj u favorite</string>
+    <string name="dest_remove_favorite">Ukloni iz favorita</string>
+    <string name="dest_rename_favorite">Preimenuj</string>
+    <string name="dest_rename_dialog_title">Preimenuj omiljenu lokaciju</string>
+    <string name="dest_rename_hint">Npr. Posao, Kuća, Vrtić…</string>
+    <string name="dest_rename_save">Sačuvaj</string>
+    <string name="dest_rename_cancel">Otkaži</string>
+    <string name="dest_remove_recent_cd">Ukloni iz istorije</string>
+    <string name="dest_favorite_badge">Omiljeno</string>
+
+    <!-- Alternative Nearby Boarding Stops -->
+    <string name="alt_stops_section_title">Alternativne stanice (%1$d)</string>
+    <string name="alt_stops_section_subtitle">Ostale obližnje fizičke stanice sortirane po pješačenju</string>
+    <string name="alt_stops_primary_badge">Osnovna</string>
+    <string name="alt_stops_selected_badge">Izabrana alternativa</string>
+    <string name="alt_stops_live_badge">LIVE vozilo</string>
+    <string name="alt_stops_schedule_badge">Red vožnje 2026</string>
+    <string name="alt_stops_no_bus_badge">Bez potvrđenog polaska</string>
+    <string name="alt_stops_revert_button">Vrati na osnovnu stanicu (%1$s)</string>
+    <string name="alt_stops_using_banner">Koristi se alternativna polazna stanica: %1$s</string>
+    <string name="alt_stops_lines_format">Linije: %1$s</string>
+
+    <!-- Collapsed CTA & Compact Walk Mode Info UI -->
+    <string name="journey_collapsed_tap_for_details">Dodirni za detalje</string>
+    <string name="walk_mode_eta_walk_format">Pješke – %1$d min</string>
+    <string name="walk_mode_stop_label">Stanica: %1$s</string>
+    <string name="walk_mode_line_direction_format">Smjer: %1$s</string>
+    <string name="walk_mode_live_eta_format">LIVE ~%1$d min</string>
+    <string name="walk_mode_planned_2026_format">Planirano (2026): %1$s</string>
+    <string name="walk_mode_transfer_format">Presjedanje: %1$s</string>
+    <string name="walk_mode_alight_format">Izlaz: %1$s</string>
+    <string name="walk_mode_final_walk_format">Završno pješačenje: %1$s</string>
+    <string name="walk_mode_dest_format">Odredište: %1$s</string>
+    <string name="cd_toggle_walk_info">Proširi ili skupi informacije o putovanju</string>
+    <string name="walk_mode_details_chip">Detalji</string>
+    <string name="walk_mode_hide_chip">Sakrij</string>
+</resources>

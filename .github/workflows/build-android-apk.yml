@@ -1,0 +1,237 @@
+name: Build Android APK
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-debug-apk:
+    name: Test & Build BL BUS Debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK and install packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER=""
+          for candidate in \
+            "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" \
+            "$SDK_ROOT"/cmdline-tools/*/bin/sdkmanager; do
+            if [ -x "$candidate" ]; then
+              SDKMANAGER="$candidate"
+              break
+            fi
+          done
+          if [ -z "$SDKMANAGER" ]; then
+            echo "sdkmanager not found under $SDK_ROOT; downloading command-line tools..."
+            mkdir -p "$SDK_ROOT/cmdline-tools"
+            TMP_ZIP="$(mktemp)"
+            curl -fsSL "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip" -o "$TMP_ZIP"
+            TMP_DIR="$(mktemp -d)"
+            unzip -q "$TMP_ZIP" -d "$TMP_DIR"
+            rm -rf "$SDK_ROOT/cmdline-tools/latest"
+            mv "$TMP_DIR/cmdline-tools" "$SDK_ROOT/cmdline-tools/latest"
+            rm -rf "$TMP_ZIP" "$TMP_DIR"
+            SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          fi
+          echo "Using SDK root: $SDK_ROOT"
+          echo "Using sdkmanager: $SDKMANAGER"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
+          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null || true
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools" "build-tools;37.0.0" "platforms;android-36"
+          if ! "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platforms;android-37.0"; then
+            "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platforms;android-37"
+          fi
+
+      - name: Set up Gradle with caching
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Ensure Gradle wrapper is executable
+        shell: bash
+        run: chmod +x ./gradlew
+
+      - name: Ensure debug keystore is available for debugConfig
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f debug.keystore ]; then
+            echo "Using existing debug.keystore."
+          elif [ -f debug.keystore.base64 ]; then
+            base64 --decode debug.keystore.base64 > debug.keystore
+            echo "Restored debug.keystore from debug.keystore.base64."
+          else
+            keytool -genkeypair -v \
+              -keystore debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+            echo "Generated standard debug.keystore for debug APK signing."
+          fi
+
+      - name: Collect build metadata
+        id: meta
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP_NAME="$(sed -n 's/.*<string name="app_name">\([^<]*\)<\/string>.*/\1/p' app/src/main/res/values/strings.xml | head -n1)"
+          VERSION_NAME="$(sed -n 's/.*versionName *= *"\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n1)"
+          VERSION_CODE="$(sed -n 's/.*versionCode *= *\([0-9]*\).*/\1/p' app/build.gradle.kts | head -n1)"
+          COMMIT_HASH="$(git rev-parse --short HEAD)"
+          COMMIT_FULL="$(git rev-parse HEAD)"
+          BUILD_DATE="$(date -u '+%Y-%m-%d %H:%M:%S UTC')"
+          {
+            echo "app_name=${APP_NAME:-BL BUS}"
+            echo "version_name=${VERSION_NAME:-unknown}"
+            echo "version_code=${VERSION_CODE:-unknown}"
+            echo "commit_hash=${COMMIT_HASH}"
+            echo "commit_full=${COMMIT_FULL}"
+            echo "build_date=${BUILD_DATE}"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Run unit tests
+        id: tests
+        shell: bash
+        run: ./gradlew :app:testDebugUnitTest --no-daemon
+
+      - name: Build debug APK
+        id: apk
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./gradlew :app:assembleDebug --no-daemon
+          APK_PATH="app/build/outputs/apk/debug/app-debug.apk"
+          if [ ! -f "$APK_PATH" ]; then
+            echo "Expected APK not found at $APK_PATH" >&2
+            exit 1
+          fi
+          APK_SIZE="$(du -h "$APK_PATH" | cut -f1)"
+          echo "apk_path=${APK_PATH}" >> "$GITHUB_OUTPUT"
+          echo "apk_size=${APK_SIZE}" >> "$GITHUB_OUTPUT"
+
+      - name: Print build information
+        if: always()
+        shell: bash
+        env:
+          APP_NAME: ${{ steps.meta.outputs.app_name }}
+          VERSION_NAME: ${{ steps.meta.outputs.version_name }}
+          VERSION_CODE: ${{ steps.meta.outputs.version_code }}
+          COMMIT_HASH: ${{ steps.meta.outputs.commit_hash }}
+          COMMIT_FULL: ${{ steps.meta.outputs.commit_full }}
+          BUILD_DATE: ${{ steps.meta.outputs.build_date }}
+          TEST_OUTCOME: ${{ steps.tests.outcome }}
+          APK_OUTCOME: ${{ steps.apk.outcome }}
+          APK_PATH: ${{ steps.apk.outputs.apk_path }}
+          APK_SIZE: ${{ steps.apk.outputs.apk_size }}
+        run: |
+          TEST_SUMMARY="N/A"
+          FAILED_DETAILS=""
+          if compgen -G "app/build/test-results/testDebugUnitTest/*.xml" >/dev/null; then
+            TEST_SUMMARY="$(python3 -c '
+          import glob, xml.etree.ElementTree as ET
+          t = f = e = s = 0
+          for p in glob.glob("app/build/test-results/testDebugUnitTest/*.xml"):
+              r = ET.parse(p).getroot()
+              t += int(r.attrib.get("tests", 0))
+              f += int(r.attrib.get("failures", 0))
+              e += int(r.attrib.get("errors", 0))
+              s += int(r.attrib.get("skipped", 0))
+          print(f"{t} total, {f} failed, {e} errors, {s} skipped")
+          ')"
+            FAILED_DETAILS="$(python3 -c '
+          import glob, xml.etree.ElementTree as ET
+          lines = []
+          for p in sorted(glob.glob("app/build/test-results/testDebugUnitTest/*.xml")):
+              r = ET.parse(p).getroot()
+              for tc in r.findall("testcase"):
+                  for bad in tc.findall("failure") + tc.findall("error"):
+                      cls = tc.attrib.get("classname", "")
+                      name = tc.attrib.get("name", "")
+                      msg = (bad.attrib.get("message") or bad.text or "").strip().splitlines()[0:1]
+                      first_line = msg[0] if msg else bad.tag
+                      lines.append(f"- {cls}.{name}: {first_line}")
+          print("\n".join(lines))
+          ')"
+          fi
+          cat <<EOF
+          ========================================
+          BL BUS Android Build Summary
+          ========================================
+          App name:      ${APP_NAME}
+          Version name:  ${VERSION_NAME}
+          Version code:  ${VERSION_CODE}
+          Commit hash:   ${COMMIT_HASH} (${COMMIT_FULL})
+          Build date:    ${BUILD_DATE}
+          Unit tests:    ${TEST_OUTCOME} (${TEST_SUMMARY})
+          APK build:     ${APK_OUTCOME}
+          APK path:      ${APK_PATH:-app/build/outputs/apk/debug/app-debug.apk}
+          APK size:      ${APK_SIZE:-N/A}
+          ========================================
+          EOF
+          if [ -n "$FAILED_DETAILS" ]; then
+            echo "Failing tests:"
+            echo "$FAILED_DETAILS"
+          fi
+          if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+            cat <<EOF >> "$GITHUB_STEP_SUMMARY"
+          ## BL BUS Android Build Summary
+
+          | Field | Value |
+          | --- | --- |
+          | App name | ${APP_NAME} |
+          | Version name | ${VERSION_NAME} |
+          | Version code | ${VERSION_CODE} |
+          | Git commit | \`${COMMIT_HASH}\` |
+          | Build date | ${BUILD_DATE} |
+          | Unit tests | \`${TEST_OUTCOME}\` (${TEST_SUMMARY}) |
+          | APK build | \`${APK_OUTCOME}\` |
+          | APK path | \`${APK_PATH:-app/build/outputs/apk/debug/app-debug.apk}\` (${APK_SIZE:-N/A}) |
+          EOF
+            if [ -n "$FAILED_DETAILS" ]; then
+              printf '\n### Failing Tests\n\n%s\n' "$FAILED_DETAILS" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          fi
+
+      - name: Upload unit test report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: BL-BUS-Unit-Test-Report
+          path: app/build/reports/tests/testDebugUnitTest/
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BL-BUS-Android-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
+          if-no-files-found: error
