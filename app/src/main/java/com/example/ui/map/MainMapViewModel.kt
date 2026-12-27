@@ -369,7 +369,14 @@ data class MainMapUiState(
             if (activeJourney != null && !homePlanner.isManualStopMapSelectionActive) {
                 val segmentStops = activeJourney.activeSegmentStops()
                 if (segmentStops.isNotEmpty()) {
-                    return segmentStops.distinctBy { it.id }
+                    val ambiguousPairStops = if (activeJourney.isDirectionAmbiguous &&
+                        activeJourney.alternativeBoardingStops.isNotEmpty()
+                    ) {
+                        activeJourney.alternativeBoardingStops
+                    } else {
+                        emptyList()
+                    }
+                    return (segmentStops + ambiguousPairStops).distinctBy { it.id }
                 }
             }
 
