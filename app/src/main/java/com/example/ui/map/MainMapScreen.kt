@@ -121,6 +121,7 @@ import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 import kotlin.math.hypot
 
+private const val INITIAL_OVERVIEW_ZOOM = 11.7
 private const val INITIAL_ZOOM_3D = 16.2
 private const val INITIAL_TILT_3D = 55.0
 private const val TILT_2D = 0.0
@@ -177,7 +178,7 @@ fun MainMapScreen(viewModel: MainMapViewModel) {
     var showScheduleSheet by remember { mutableStateOf(false) }
     var scheduleInitialLineCode by remember { mutableStateOf<String?>(null) }
     var hasUserMovedMap by remember { mutableStateOf(false) }
-    var hasAppliedInitialGpsFocus by remember { mutableStateOf(false) }
+    var hasAppliedInitialOverviewFit by remember { mutableStateOf(false) }
     var mapBearingDegrees by remember { mutableFloatStateOf(0f) }
     var isMapDestroyed by remember { mutableStateOf(false) }
     var latestState by remember { mutableStateOf(state) }
@@ -251,26 +252,12 @@ fun MainMapScreen(viewModel: MainMapViewModel) {
             map.setMinZoomPreference(10.5)
             map.setMaxZoomPreference(19.5)
 
-            // Default new launches to 3D (pitch 55°, bearing 0° north-up, zoom 16.2) centered on
-            // Banja Luka city center (Boska) immediately without blocking map rendering on GPS.
-            // If permission + valid Banja Luka GPS exist and user has not panned, a one-shot effect below centers once.
-            val initialTilt = if (latestState.is3DTiltEnabled) INITIAL_TILT_3D else TILT_2D
-            val initLat = latestState.locationState.lat
-            val initLon = latestState.locationState.lon
-            val hasInitialValidGps = latestState.locationState.hasPermission &&
-                latestState.locationState.isGpsEnabled &&
-                initLat != null && initLon != null &&
-                initLat in 44.55..44.98 && initLon in 16.90..17.45
-            val initialTarget = if (hasInitialValidGps) {
-                hasAppliedInitialGpsFocus = true
-                LatLng(initLat!!, initLon!!)
-            } else {
-                LatLng(BanjaLukaSeedData.banjaLukaCenter.lat, BanjaLukaSeedData.banjaLukaCenter.lon)
-            }
+            // Start zoomed-out over Banja Luka so all bus lines are immediately visible on launch.
+            // User GPS focus is only triggered when tapping My Location or selecting "Moja trenutna lokacija".
             map.cameraPosition = CameraPosition.Builder()
-                .target(initialTarget)
-                .zoom(INITIAL_ZOOM_3D)
-                .tilt(initialTilt)
+                .target(LatLng(BanjaLukaSeedData.banjaLukaCenter.lat, BanjaLukaSeedData.banjaLukaCenter.lon))
+                .zoom(INITIAL_OVERVIEW_ZOOM)
+                .tilt(TILT_2D)
                 .bearing(0.0)
                 .build()
 
@@ -860,33 +847,64 @@ fun MainMapScreen(viewModel: MainMapViewModel) {
         }
     }
 
-    // One-shot startup centering to user GPS when permission & valid Banja Luka fix arrive
-    // before any manual pan. Late GPS callbacks NEVER override user movement.
-    LaunchedEffect(
-        mapLibreMap,
-        state.locationState.hasPermission,
-        state.locationState.isGpsEnabled,
-        state.locationState.lat,
-        state.locationState.lon,
-    ) {
+    val composeDensity = LocalDensity.current
+    val statusBarTopPx = WindowInsets.statusBars.getTop(composeDensity)
+    val navBarBottomPx = WindowInsets.navigationBars.getBottom(composeDensity)
+
+    // One-shot startup city overview fit so ALL loaded Banja Luka bus lines fit cleanly on screen
+    // before any manual pan, line selection, or journey planning.
+    LaunchedEffect(mapLibreMap, state.visibleRoutes.size) {
         val map = mapLibreMap ?: return@LaunchedEffect
-        if (hasAppliedInitialGpsFocus || hasUserMovedMap) return@LaunchedEffect
-        if (state.homePlanner.activeJourney != null || state.activeBusTracking != null) return@LaunchedEffect
-        val lat = state.locationState.lat ?: return@LaunchedEffect
-        val lon = state.locationState.lon ?: return@LaunchedEffect
-        val isInBanjaLuka = state.locationState.hasPermission &&
-            state.locationState.isGpsEnabled &&
-            lat in 44.55..44.98 && lon in 16.90..17.45
-        if (!isInBanjaLuka) return@LaunchedEffect
-        hasAppliedInitialGpsFocus = true
-        val targetTilt = if (state.is3DTiltEnabled) INITIAL_TILT_3D else TILT_2D
-        val pos = CameraPosition.Builder()
-            .target(LatLng(lat, lon))
-            .zoom(INITIAL_ZOOM_3D)
-            .tilt(targetTilt)
-            .bearing(0.0)
-            .build()
-        map.animateCamera(CameraUpdateFactory.newCameraPosition(pos), 600)
+        if (hasAppliedInitialOverviewFit || hasUserMovedMap) return@LaunchedEffect
+        if (state.homePlanner.activeJourney != null ||
+            state.activeBusTracking != null ||
+            state.selectedLines.isNotEmpty() ||
+            state.selectedStop != null ||
+            state.selectedBus != null ||
+            state.boundsRequest != null
+        ) {
+            return@LaunchedEffect
+        }
+        val routesToFit = state.visibleRoutes
+        if (routesToFit.isEmpty()) return@LaunchedEffect
+        val pts = RouteBoundsCalculator.filterValidDistinct(
+            routesToFit.flatMap { route -> route.ways.flatMap { it.points } }
+        ).first
+        if (pts.size < 2) return@LaunchedEffect
+        val w = mapView.width
+        val h = mapView.height
+        if (w <= 0 || h <= 0) return@LaunchedEffect
+        hasAppliedInitialOverviewFit = true
+        val density = context.resources.displayMetrics.density
+        val safePad = RouteBoundsCalculator.computeSafePaddingPx(
+            viewportWidthPx = w,
+            viewportHeightPx = h,
+            topPx = statusBarTopPx + (72f * density).toInt(),
+            bottomPx = navBarBottomPx + (120f * density).toInt(),
+            sidePx = (24f * density).toInt(),
+        )
+        val bounds = LatLngBounds.Builder().apply {
+            pts.forEach { include(LatLng(it.lat, it.lon)) }
+        }.build()
+        val computed = map.getCameraForLatLngBounds(
+            bounds,
+            intArrayOf(safePad.left, safePad.top, safePad.right, safePad.bottom),
+            0.0,
+            TILT_2D,
+        )
+        val target = computed?.target
+        if (computed != null && target != null &&
+            RouteBoundsCalculator.isValidBanjaLukaLatLng(target.latitude, target.longitude)
+        ) {
+            val pos = CameraPosition.Builder()
+                .target(target)
+                .zoom(computed.zoom.coerceIn(10.5, 12.6))
+                .tilt(TILT_2D)
+                .bearing(0.0)
+                .padding(0.0, 0.0, 0.0, 0.0)
+                .build()
+            map.animateCamera(CameraUpdateFactory.newCameraPosition(pos), 500)
+        }
     }
 
     // Explicit My Location button handler: recenter on valid GPS or Banja Luka center (Boska).
@@ -975,10 +993,6 @@ fun MainMapScreen(viewModel: MainMapViewModel) {
     var lastBoundsToken by remember { mutableIntStateOf(0) }
     var latestSeenSelectionToken by remember { mutableLongStateOf(0L) }
     var pendingBoundsRequest by remember { mutableStateOf<MapBoundsRequest?>(null) }
-
-    val composeDensity = LocalDensity.current
-    val statusBarTopPx = WindowInsets.statusBars.getTop(composeDensity)
-    val navBarBottomPx = WindowInsets.navigationBars.getBottom(composeDensity)
 
     fun applySafeBounds(
         map: MapLibreMap,
@@ -1795,7 +1809,16 @@ fun MainMapScreen(viewModel: MainMapViewModel) {
                     planner = state.homePlanner,
                     locationState = state.locationState,
                     lineDisplayMode = state.lineDisplayMode,
-                    onToggleExpanded = viewModel::toggleHomePanelExpanded,
+                    onToggleExpanded = {
+                        if (!state.homePlanner.isExpanded &&
+                            state.homePlanner.currentStep == PlanningStep.DESTINATION &&
+                            state.homePlanner.destinationDisplayLabel == null
+                        ) {
+                            viewModel.openDestinationPicker()
+                        } else {
+                            viewModel.toggleHomePanelExpanded()
+                        }
+                    },
                     onDestinationClick = viewModel::openDestinationPicker,
                     onChooseMyLocationOrigin = {
                         viewModel.useMyLocationAsOrigin()

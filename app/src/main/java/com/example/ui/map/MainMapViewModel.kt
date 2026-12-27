@@ -564,10 +564,16 @@ class MainMapViewModel(
         mapPreferences.getMapViewMode() == com.example.data.model.MapViewMode.MODE_3D
     )
     private val _cameraTiltRequestToken = MutableStateFlow(0)
-    private val _lineDisplayMode = MutableStateFlow(mapPreferences.getLineDisplayMode())
+    private val _lineDisplayMode = MutableStateFlow(
+        if (mapPreferences.hasExplicitLineDisplayMode()) {
+            mapPreferences.getLineDisplayMode()
+        } else {
+            LineDisplayMode.ALL
+        }
+    )
     private val _appThemeMode = MutableStateFlow(mapPreferences.getAppThemeMode())
     val appThemeMode: StateFlow<AppThemeMode> = _appThemeMode.asStateFlow()
-    private val _homePlanner = MutableStateFlow(HomePlannerState())
+    private val _homePlanner = MutableStateFlow(HomePlannerState(isExpanded = false))
     private val _focusRequest = MutableStateFlow<MapFocusRequest?>(null)
     private val _boundsRequest = MutableStateFlow<MapBoundsRequest?>(null)
     private val _activeTrackedTarget = MutableStateFlow<TrackedBusTarget?>(null)
@@ -1809,6 +1815,7 @@ class MainMapViewModel(
         )
         _homePlanner.update {
             it.copy(
+                isExpanded = true,
                 activePickerTarget = LocationPickerTarget.DESTINATION,
                 stopPickerQuery = "",
                 searchResults = initial,
@@ -2119,7 +2126,11 @@ class MainMapViewModel(
                     lastAutoFitBusCoord = null
                 }
                 _selectedLines.value = mapPreferences.getSelectedLines()
-                _lineDisplayMode.value = mapPreferences.getLineDisplayMode()
+                _lineDisplayMode.value = if (mapPreferences.hasExplicitLineDisplayMode()) {
+                    mapPreferences.getLineDisplayMode()
+                } else {
+                    LineDisplayMode.ALL
+                }
                 _homePlanner.update {
                     it.copy(
                         currentStep = PlanningStep.DESTINATION,
@@ -2242,6 +2253,7 @@ class MainMapViewModel(
 
         _homePlanner.update { current ->
             current.copy(
+                isExpanded = true,
                 selectedDestinationStop = result.stop,
                 selectedDestinationPlace = result,
                 selectedOriginStop = if (keepExistingOrigin) current.selectedOriginStop else null,
@@ -2342,7 +2354,11 @@ class MainMapViewModel(
         _compassModeToken.update { it + 1 }
         // Restore user's saved global line filter preferences instead of wiping them
         _selectedLines.value = mapPreferences.getSelectedLines()
-        _lineDisplayMode.value = mapPreferences.getLineDisplayMode()
+        _lineDisplayMode.value = if (mapPreferences.hasExplicitLineDisplayMode()) {
+            mapPreferences.getLineDisplayMode()
+        } else {
+            LineDisplayMode.ALL
+        }
         if (_activeTrackedTarget.value?.isFromJourney == true) {
             _activeTrackedTarget.value = null
             _activeBusTracking.value = null
@@ -2353,6 +2369,7 @@ class MainMapViewModel(
         }
         _homePlanner.update {
             it.copy(
+                isExpanded = false,
                 currentStep = PlanningStep.DESTINATION,
                 originSourceMode = OriginSourceMode.MY_LOCATION,
                 hasExplicitOriginSelection = false,
@@ -2606,12 +2623,28 @@ class MainMapViewModel(
             )
         }
         if (boundsResult.points.isEmpty()) return
+        val activeLineCodes = if (option.legs.isNotEmpty()) {
+            option.legs.map { it.lineCode.trim().uppercase() }.toSet()
+        } else {
+            setOf(option.lineCode.trim().uppercase())
+        }
+        // Include the full OSM route geometry of the selected line(s) so the user sees the entire
+        // line, where buses are currently located on it, and which direction they are heading.
+        val fullRoutePoints = latestRoutes
+            .filter { it.code.trim().uppercase() in activeLineCodes }
+            .flatMap { route -> route.ways.flatMap { it.points } }
+        val combinedPoints = if (fullRoutePoints.isNotEmpty()) {
+            boundsResult.points + fullRoutePoints
+        } else {
+            boundsResult.points
+        }
         requestMapBounds(
-            points = boundsResult.points,
-            paddingDp = if (isCollapsed) 38 else 46,
+            points = combinedPoints,
+            paddingDp = if (isCollapsed) 36 else 44,
             journeyId = option.id,
             selectionToken = selectionToken,
             isPanelCollapsedHint = isCollapsed,
+            force2D = true,
         )
     }
 

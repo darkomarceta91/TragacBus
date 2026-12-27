@@ -41,6 +41,7 @@ data class SplitJourneyRoute(
     val legIndex: Int,
     val approachPolylines: List<List<GeoCoord>>,
     val journeyPolylines: List<List<GeoCoord>>,
+    val restOfRoutePolylines: List<List<GeoCoord>> = emptyList(),
 )
 
 object RouteSegmentSplitter {
@@ -65,11 +66,18 @@ object RouteSegmentSplitter {
 
         // Desired initial departure heading at boarding stop (strictly from real geometry)
         val desiredHeading = deriveDepartureHeading(journeyPolylines.firstOrNull(), boardCoord, alightCoord)
-        val approachPolylines = resolveApproachPolylines(
+        val (approachPolylines, visitedApproachWayIndices) = resolveApproachPolylinesWithIndices(
             validWays = validWays,
             boardCoord = boardCoord,
             desiredHeading = desiredHeading,
             selectedVehicle = selectedVehicle?.takeIf { !isVehicleStale },
+        )
+        val restOfRoutePolylines = resolveRestOfRoutePolylines(
+            validWays = validWays,
+            alightCoord = alightCoord,
+            visitedApproachWayIndices = visitedApproachWayIndices,
+            journeyPolylines = journeyPolylines,
+            approachPolylines = approachPolylines,
         )
 
         return SplitJourneyRoute(
@@ -78,6 +86,7 @@ object RouteSegmentSplitter {
             legIndex = legIndex,
             approachPolylines = approachPolylines,
             journeyPolylines = journeyPolylines,
+            restOfRoutePolylines = restOfRoutePolylines,
         )
     }
 
@@ -116,13 +125,13 @@ object RouteSegmentSplitter {
         return if (bestSlice != null) listOf(bestSlice) else emptyList()
     }
 
-    private fun resolveApproachPolylines(
+    private fun resolveApproachPolylinesWithIndices(
         validWays: List<com.example.data.model.RouteWaySegment>,
         boardCoord: GeoCoord,
         desiredHeading: Float?,
         selectedVehicle: BusVehicle?,
-    ): List<List<GeoCoord>> {
-        if (validWays.isEmpty()) return emptyList()
+    ): Pair<List<List<GeoCoord>>, Set<Int>> {
+        if (validWays.isEmpty()) return emptyList<List<GeoCoord>>() to emptySet()
 
         data class OrientedWay(val wayIdx: Int, val pts: List<GeoCoord>, val len: Double)
         val oriented = ArrayList<OrientedWay>(validWays.size * 2)
@@ -172,7 +181,7 @@ object RouteSegmentSplitter {
             }
         }
 
-        if (bestIdx == -1 || bestProj == null) return emptyList()
+        if (bestIdx == -1 || bestProj == null) return emptyList<List<GeoCoord>>() to emptySet()
 
         val result = ArrayList<List<GeoCoord>>()
         val startOw = oriented[bestIdx]
@@ -219,7 +228,74 @@ object RouteSegmentSplitter {
             }
         }
 
+        return result to visitedWayIndices
+    }
+
+    /**
+     * Collects the rest of the route's real OSM geometry (after the alighting stop and any
+     * remaining route ways not already included in [approachPolylines] or [journeyPolylines])
+     * so selecting a suggested journey always displays the ENTIRE line corridor.
+     */
+    private fun resolveRestOfRoutePolylines(
+        validWays: List<com.example.data.model.RouteWaySegment>,
+        alightCoord: GeoCoord,
+        visitedApproachWayIndices: Set<Int>,
+        journeyPolylines: List<List<GeoCoord>>,
+        approachPolylines: List<List<GeoCoord>>,
+    ): List<List<GeoCoord>> {
+        if (validWays.isEmpty()) return emptyList()
+        val result = ArrayList<List<GeoCoord>>()
+        val primaryJourney = journeyPolylines.firstOrNull()
+
+        validWays.forEachIndexed { wayIdx, seg ->
+            val pts = seg.points
+            if (pts.size < 2) return@forEachIndexed
+            if (wayIdx in visitedApproachWayIndices) {
+                // Keep the tail after the alighting stop if it sits on the same way segment
+                val ap = GeoMath.projectOntoPolyline(pts, alightCoord)
+                val len = GeoMath.polylineLength(pts)
+                if (ap.crossTrackMeters <= CORRIDOR_SNAP_M) {
+                    val forwardRem = len - ap.distanceAlongMeters
+                    if (forwardRem >= MIN_SUBSEGMENT_LEN_M) {
+                        val afterFwd = slicePolylineBetween(pts, ap.distanceAlongMeters, len)
+                        if (afterFwd.size >= 2 && !isMostlyCoveredBy(afterFwd, journeyPolylines) && !isMostlyCoveredBy(afterFwd, approachPolylines)) {
+                            result.add(afterFwd)
+                        }
+                    }
+                    if (ap.distanceAlongMeters >= MIN_SUBSEGMENT_LEN_M) {
+                        val afterRev = slicePolylineBetween(pts, 0.0, ap.distanceAlongMeters)
+                        if (afterRev.size >= 2 && !isMostlyCoveredBy(afterRev, journeyPolylines) && !isMostlyCoveredBy(afterRev, approachPolylines)) {
+                            result.add(afterRev)
+                        }
+                    }
+                }
+                return@forEachIndexed
+            }
+
+            // Skip ways already completely rendered as part of the bold planned journey ride
+            if (primaryJourney != null && isMostlyCoveredBy(pts, journeyPolylines)) {
+                return@forEachIndexed
+            }
+
+            // If a way overlaps partially with the planned ride (e.g. goes past alighting stop),
+            // emit the full way underneath in the muted rest-of-route layer so no tail is lost.
+            result.add(pts)
+        }
         return result
+    }
+
+    private fun isMostlyCoveredBy(candidate: List<GeoCoord>, existing: List<List<GeoCoord>>): Boolean {
+        if (existing.isEmpty() || candidate.size < 2) return false
+        val len = GeoMath.polylineLength(candidate)
+        if (len < 1.0) return true
+        val samples = listOf(0.15, 0.5, 0.85).map { frac ->
+            GeoMath.sampleAtDistance(candidate, len * frac).coord
+        }
+        return samples.all { pt ->
+            existing.any { poly ->
+                poly.size >= 2 && GeoMath.projectOntoPolyline(poly, pt).crossTrackMeters <= 25.0
+            }
+        }
     }
 
     private fun deriveDepartureHeading(

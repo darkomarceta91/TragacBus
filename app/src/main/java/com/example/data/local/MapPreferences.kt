@@ -31,6 +31,9 @@ class MapPreferences(context: Context) {
         }
     }
 
+    fun hasExplicitLineDisplayMode(): Boolean =
+        prefs.contains(KEY_LINE_DISPLAY_MODE)
+
     fun setLineDisplayMode(mode: LineDisplayMode) {
         prefs.edit().putString(KEY_LINE_DISPLAY_MODE, mode.name).apply()
     }

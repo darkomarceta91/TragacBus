@@ -106,9 +106,9 @@ object TransitOverlayManager {
     const val ROUTE_PART_APPROACH = "approach_route"
     const val ROUTE_PART_JOURNEY = "journey_route"
 
-    const val APPROACH_LINE_OPACITY_DARK = 0.34f
-    const val APPROACH_LINE_OPACITY_LIGHT = 0.38f
-    const val JOURNEY_LINE_OPACITY = 0.99f
+    const val APPROACH_LINE_OPACITY_DARK = 0.26f
+    const val APPROACH_LINE_OPACITY_LIGHT = 0.28f
+    const val JOURNEY_LINE_OPACITY = 1.0f
 
     /** Internal read-only diagnostic snapshot for the last GeoJSON pushed to [ROUTES_SOURCE_ID]. */
     data class RouteRenderDiagnostic(
@@ -184,26 +184,31 @@ object TransitOverlayManager {
                 )
             ),
         )
-        val approachCasingOpacity = if (isDark) 0.22f else 0.16f
+        val approachCasingOpacity = if (isDark) 0.12f else 0.08f
         val approachLineOpacity = if (isDark) APPROACH_LINE_OPACITY_DARK else APPROACH_LINE_OPACITY_LIGHT
+        val activeJourneyCasing = if (isDark) Color.parseColor("#FFFFFF") else Color.parseColor("#0F172A")
         (style.getLayer(JOURNEY_APPROACH_CASING_LAYER_ID) as? LineLayer)?.setProperties(
             PropertyFactory.visibility(Property.VISIBLE),
             PropertyFactory.lineColor(journeyCasing),
+            PropertyFactory.lineWidth(4.6f),
             PropertyFactory.lineOpacity(approachCasingOpacity),
         )
         (style.getLayer(JOURNEY_APPROACH_LINE_LAYER_ID) as? LineLayer)?.setProperties(
             PropertyFactory.visibility(Property.VISIBLE),
             PropertyFactory.lineColor(Expression.get(PROP_LINE_COLOR)),
+            PropertyFactory.lineWidth(2.9f),
             PropertyFactory.lineOpacity(approachLineOpacity),
         )
         (style.getLayer(JOURNEY_LEGS_CASING_LAYER_ID) as? LineLayer)?.setProperties(
             PropertyFactory.visibility(Property.VISIBLE),
-            PropertyFactory.lineColor(journeyCasing),
-            PropertyFactory.lineOpacity(0.94f),
+            PropertyFactory.lineColor(activeJourneyCasing),
+            PropertyFactory.lineWidth(14.0f),
+            PropertyFactory.lineOpacity(0.92f),
         )
         (style.getLayer(JOURNEY_LEGS_LINE_LAYER_ID) as? LineLayer)?.setProperties(
             PropertyFactory.visibility(Property.VISIBLE),
             PropertyFactory.lineColor(Expression.get(PROP_LINE_COLOR)),
+            PropertyFactory.lineWidth(8.6f),
             PropertyFactory.lineOpacity(JOURNEY_LINE_OPACITY),
         )
         (style.getLayer(WALK_PATHS_CASING_LAYER_ID) as? LineLayer)?.setProperties(
@@ -296,15 +301,15 @@ object TransitOverlayManager {
 
         if (style.getSource(JOURNEY_LEGS_SOURCE_ID) == null) {
             style.addSource(GeoJsonSource(JOURNEY_LEGS_SOURCE_ID, FeatureCollection.fromFeatures(emptyArray())))
-            // Discreet, higher-transparency approach corridor BEFORE boarding stop (same line color!)
+            // Subtle, thin background geometry for the rest of the route outside the planned ride
             style.addLayer(
                 LineLayer(JOURNEY_APPROACH_CASING_LAYER_ID, JOURNEY_LEGS_SOURCE_ID)
                     .withFilter(Expression.eq(Expression.get(PROP_ROUTE_PART), Expression.literal(ROUTE_PART_APPROACH)))
                     .withProperties(
                         PropertyFactory.visibility(Property.VISIBLE),
                         PropertyFactory.lineColor(Color.parseColor("#040B16")),
-                        PropertyFactory.lineWidth(6.2f),
-                        PropertyFactory.lineOpacity(0.20f),
+                        PropertyFactory.lineWidth(4.6f),
+                        PropertyFactory.lineOpacity(0.12f),
                         PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
                         PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
                     )
@@ -315,21 +320,21 @@ object TransitOverlayManager {
                     .withProperties(
                         PropertyFactory.visibility(Property.VISIBLE),
                         PropertyFactory.lineColor(Expression.get(PROP_LINE_COLOR)),
-                        PropertyFactory.lineWidth(4.0f),
+                        PropertyFactory.lineWidth(2.9f),
                         PropertyFactory.lineOpacity(APPROACH_LINE_OPACITY_DARK),
                         PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
                         PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
                     )
             )
-            // Prominent main journey corridor FROM boarding stop onward (same line color, full intensity!)
+            // Bold, high-contrast planned ride segment (boarding stop -> alighting stop)
             style.addLayer(
                 LineLayer(JOURNEY_LEGS_CASING_LAYER_ID, JOURNEY_LEGS_SOURCE_ID)
                     .withFilter(Expression.neq(Expression.get(PROP_ROUTE_PART), Expression.literal(ROUTE_PART_APPROACH)))
                     .withProperties(
                         PropertyFactory.visibility(Property.VISIBLE),
-                        PropertyFactory.lineColor(Color.parseColor("#040B16")),
-                        PropertyFactory.lineWidth(10.8f),
-                        PropertyFactory.lineOpacity(0.94f),
+                        PropertyFactory.lineColor(Color.parseColor("#FFFFFF")),
+                        PropertyFactory.lineWidth(14.0f),
+                        PropertyFactory.lineOpacity(0.92f),
                         PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
                         PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
                     )
@@ -341,7 +346,7 @@ object TransitOverlayManager {
                     .withProperties(
                         PropertyFactory.visibility(Property.VISIBLE),
                         PropertyFactory.lineColor(Expression.get(PROP_LINE_COLOR)),
-                        PropertyFactory.lineWidth(6.4f),
+                        PropertyFactory.lineWidth(8.6f),
                         PropertyFactory.lineOpacity(JOURNEY_LINE_OPACITY),
                         PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
                         PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
@@ -835,6 +840,24 @@ object TransitOverlayManager {
                             LineString.fromLngLats(coords),
                             null,
                             "approach_${normCode}_${split.legIndex}_$segIdx",
+                        ).apply {
+                            addStringProperty(PROP_ROUTE_PART, ROUTE_PART_APPROACH)
+                            addStringProperty(PROP_LINE_CODE, normCode)
+                            addStringProperty(PROP_LINE_COLOR, displayColor)
+                            addNumberProperty(PROP_LEG_INDEX, split.legIndex)
+                        }
+                    )
+                }
+            }
+
+            split.restOfRoutePolylines.forEachIndexed { segIdx, poly ->
+                val coords = poly.filter(::isValidRouteCoord).map { Point.fromLngLat(it.lon, it.lat) }
+                if (coords.size >= 2) {
+                    features.add(
+                        Feature.fromGeometry(
+                            LineString.fromLngLats(coords),
+                            null,
+                            "rest_${normCode}_${split.legIndex}_$segIdx",
                         ).apply {
                             addStringProperty(PROP_ROUTE_PART, ROUTE_PART_APPROACH)
                             addStringProperty(PROP_LINE_CODE, normCode)
