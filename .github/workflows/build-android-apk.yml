@@ -116,10 +116,74 @@ jobs:
             echo "build_date=${BUILD_DATE}"
           } >> "$GITHUB_OUTPUT"
 
+      - name: Cache Robolectric SDK jars
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric/android-all-instrumented
+          key: robolectric-android-all-${{ runner.os }}-16-robolectric-13921718-i7
+
+      - name: Pre-fetch Robolectric SDK 36 jar
+        id: robolectric_sdk
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_VERSION="16-robolectric-13921718-i7"
+          REL_PATH="org/robolectric/android-all-instrumented/${SDK_VERSION}"
+          TARGET_DIR="${HOME}/.m2/repository/${REL_PATH}"
+          mkdir -p "${TARGET_DIR}"
+
+          download_file() {
+            local file="$1"
+            local dest="${TARGET_DIR}/${file}"
+            local tmp="${dest}.tmp"
+            for base in \
+              "https://repo1.maven.org/maven2" \
+              "https://repo.maven.apache.org/maven2" \
+              "https://maven-central.storage-download.googleapis.com/maven2"; do
+              echo "Trying ${base}/${REL_PATH}/${file}"
+              if curl -fSL --retry 5 --retry-delay 5 --retry-all-errors --connect-timeout 20 --max-time 240 \
+                "${base}/${REL_PATH}/${file}" -o "${tmp}"; then
+                if [[ "${file}" == *.jar ]]; then
+                  if unzip -tq "${tmp}" >/dev/null 2>&1; then
+                    mv "${tmp}" "${dest}"
+                    return 0
+                  else
+                    echo "Downloaded JAR failed integrity check, retrying..."
+                    rm -f "${tmp}"
+                  fi
+                else
+                  mv "${tmp}" "${dest}"
+                  return 0
+                fi
+              else
+                rm -f "${tmp}"
+              fi
+            done
+            return 1
+          }
+
+          JAR_FILE="android-all-instrumented-${SDK_VERSION}.jar"
+          if [ ! -f "${TARGET_DIR}/${JAR_FILE}" ] || ! unzip -tq "${TARGET_DIR}/${JAR_FILE}" >/dev/null 2>&1; then
+            rm -f "${TARGET_DIR}/${JAR_FILE}"
+            for f in \
+              "${JAR_FILE}" \
+              "${JAR_FILE}.sha512" \
+              "android-all-instrumented-${SDK_VERSION}.pom" \
+              "android-all-instrumented-${SDK_VERSION}.pom.sha512"; do
+              download_file "${f}"
+            done
+          else
+            echo "Using cached Robolectric SDK jar at ${TARGET_DIR}/${JAR_FILE}"
+          fi
+          echo "dir=${TARGET_DIR}" >> "$GITHUB_OUTPUT"
+
       - name: Run unit tests
         id: tests
         shell: bash
-        run: ./gradlew :app:testDebugUnitTest --no-daemon
+        run: |
+          ./gradlew :app:testDebugUnitTest --no-daemon \
+            -Drobolectric.offline=true \
+            -Drobolectric.dependency.dir="${{ steps.robolectric_sdk.outputs.dir }}"
 
       - name: Build debug APK
         id: apk

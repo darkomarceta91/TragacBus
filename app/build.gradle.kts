@@ -69,6 +69,11 @@ android {
       all {
         it.maxHeapSize = "2048m"
         it.forkEvery = 25
+        listOf("robolectric.offline", "robolectric.dependency.dir").forEach { prop ->
+          System.getProperty(prop)?.takeIf { v -> v.isNotBlank() }?.let { v ->
+            it.systemProperty(prop, v)
+          }
+        }
       }
     }
   }
