@@ -66,12 +66,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathMeasure
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -985,44 +986,32 @@ private fun CollapsedJourneyTab(
     }
 
     val isPulseActive = showCtaPulse && activeWalkingNav == null
-    val bobOffsetDp: Float
-    val sweepAngle: Float
+    val progress: Float
     val glowAlpha: Float
     if (isPulseActive) {
         val infinite = rememberInfiniteTransition(label = "collapsed_cta_pulse")
-        val bob by infinite.animateFloat(
-            initialValue = -2.5f,
-            targetValue = 2.5f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 1550, easing = FastOutSlowInEasing),
-                repeatMode = RepeatMode.Reverse,
-            ),
-            label = "cta_bob_y",
-        )
-        val angle by infinite.animateFloat(
+        val animProgress by infinite.animateFloat(
             initialValue = 0f,
-            targetValue = 360f,
+            targetValue = 1f,
             animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 3600, easing = LinearEasing),
+                animation = tween(durationMillis = 3200, easing = LinearEasing),
                 repeatMode = RepeatMode.Restart,
             ),
-            label = "cta_glow_angle",
+            label = "cta_border_progress",
         )
         val pulseAlpha by infinite.animateFloat(
-            initialValue = 0.45f,
-            targetValue = 0.92f,
+            initialValue = 0.55f,
+            targetValue = 1f,
             animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 1550, easing = FastOutSlowInEasing),
+                animation = tween(durationMillis = 1600, easing = FastOutSlowInEasing),
                 repeatMode = RepeatMode.Reverse,
             ),
             label = "cta_glow_alpha",
         )
-        bobOffsetDp = bob
-        sweepAngle = angle
+        progress = animProgress
         glowAlpha = pulseAlpha
     } else {
-        bobOffsetDp = 0f
-        sweepAngle = 0f
+        progress = 0f
         glowAlpha = 0f
     }
 
@@ -1036,36 +1025,60 @@ private fun CollapsedJourneyTab(
         else -> colors.border
     }
 
+    val borderPath = remember { Path() }
+    val segmentPath = remember { Path() }
+    val pathMeasure = remember { PathMeasure() }
+
     Surface(
         shape = RoundedCornerShape(18.dp),
         color = colors.surfaceGlass,
-        border = BorderStroke(1.dp, if (isPulseActive) glowColorPrimary.copy(alpha = 0.35f) else baseBorderColor),
+        border = BorderStroke(1.dp, if (isPulseActive) glowColorPrimary.copy(alpha = 0.30f) else baseBorderColor),
         shadowElevation = if (colors.isDark) 8.dp else 5.dp,
         modifier = Modifier
             .fillMaxWidth()
-            .graphicsLayer {
-                translationY = with(density) { bobOffsetDp.dp.toPx() }
-            }
             .drawWithContent {
                 drawContent()
-                if (isPulseActive) {
-                    val strokePx = with(density) { 2.dp.toPx() }
-                    val radiusPx = with(density) { 18.dp.toPx() }
-                    val center = Offset(size.width / 2f, size.height / 2f)
-                    rotate(degrees = sweepAngle, pivot = center) {
-                        drawRoundRect(
-                            brush = Brush.sweepGradient(
-                                colors = listOf(
-                                    Color.Transparent,
-                                    glowColorPrimary.copy(alpha = glowAlpha * 0.85f),
-                                    glowColorSecondary.copy(alpha = glowAlpha),
-                                    Color.Transparent,
-                                    Color.Transparent,
-                                ),
-                                center = center,
+                if (isPulseActive && size.width > 0f && size.height > 0f) {
+                    val strokePx = with(density) { 2.5.dp.toPx() }
+                    val halfStroke = strokePx / 2f
+                    val radiusPx = (with(density) { 18.dp.toPx() } - halfStroke).coerceAtLeast(0f)
+
+                    borderPath.reset()
+                    borderPath.addRoundRect(
+                        RoundRect(
+                            rect = Rect(
+                                left = halfStroke,
+                                top = halfStroke,
+                                right = (size.width - halfStroke).coerceAtLeast(halfStroke),
+                                bottom = (size.height - halfStroke).coerceAtLeast(halfStroke),
                             ),
                             cornerRadius = CornerRadius(radiusPx, radiusPx),
-                            style = Stroke(width = strokePx),
+                        ),
+                    )
+                    pathMeasure.setPath(borderPath, forceClosed = true)
+                    val totalLength = pathMeasure.length
+                    if (totalLength > 0f) {
+                        val segmentLength = totalLength * 0.24f
+                        val start = (progress * totalLength) % totalLength
+                        val end = start + segmentLength
+
+                        segmentPath.reset()
+                        if (end <= totalLength) {
+                            pathMeasure.getSegment(start, end, segmentPath, startWithMoveTo = true)
+                        } else {
+                            pathMeasure.getSegment(start, totalLength, segmentPath, startWithMoveTo = true)
+                            pathMeasure.getSegment(0f, end - totalLength, segmentPath, startWithMoveTo = true)
+                        }
+
+                        drawPath(
+                            path = segmentPath,
+                            color = glowColorSecondary.copy(alpha = glowAlpha * 0.32f),
+                            style = Stroke(width = strokePx * 2.2f, cap = StrokeCap.Round),
+                        )
+                        drawPath(
+                            path = segmentPath,
+                            color = glowColorPrimary.copy(alpha = glowAlpha),
+                            style = Stroke(width = strokePx, cap = StrokeCap.Round),
                         )
                     }
                 }

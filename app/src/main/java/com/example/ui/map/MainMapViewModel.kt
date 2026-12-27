@@ -84,6 +84,8 @@ data class MapBoundsRequest(
     val journeyId: String? = null,
     val selectionToken: Long = 0L,
     val isPanelCollapsedHint: Boolean = false,
+    val force2D: Boolean = false,
+    val isWalkingOverview: Boolean = false,
 )
 
 data class TrackedBusTarget(
@@ -361,53 +363,66 @@ data class MainMapUiState(
 
     val visibleStops: List<BusStop>
         get() {
-            // In Focused Active Journey Mode, ALWAYS show the selected A..H segment(s) stops
-            // matched by exact physical stop.id — never hidden by global filters.
+            // In Focused Active Journey Mode, strictly show ONLY the selected A..H segment(s) stops
+            // matched by exact physical stop.id — never leak unrelated nearby stops onto the route.
             val activeJourney = homePlanner.activeJourney
             if (activeJourney != null && !homePlanner.isManualStopMapSelectionActive) {
                 val segmentStops = activeJourney.activeSegmentStops()
                 if (segmentStops.isNotEmpty()) {
-                    val altStops = if (homePlanner.alternativeStops.isNotEmpty()) {
-                        homePlanner.alternativeStops.map { it.stop }
-                    } else if (activeJourney.isDirectionAmbiguous &&
-                        activeJourney.alternativeBoardingStops.isNotEmpty()
-                    ) {
-                        activeJourney.alternativeBoardingStops
-                    } else {
-                        emptyList()
-                    }
-                    return (segmentStops + altStops).distinctBy { it.id }
+                    return segmentStops.distinctBy { it.id }
                 }
+            }
+
+            val uniqueStops = stops.distinctBy { it.id }
+            if (homePlanner.isManualStopMapSelectionActive) return uniqueStops
+
+            val normalizedSelected = selectedLines.map { it.trim().uppercase() }.toSet()
+            val filterCodes = when {
+                normalizedSelected.isNotEmpty() -> normalizedSelected
+                lineDisplayMode == LineDisplayMode.ALL -> emptySet()
+                relevantLineCodes.isNotEmpty() -> relevantLineCodes.map { it.trim().uppercase() }.toSet()
+                else -> emptySet()
             }
 
             val mustIncludeIds = buildSet {
                 selectedStop?.id?.let(::add)
                 activeBusTracking?.stop?.id?.let(::add)
-                homePlanner.selectedOriginStop?.id?.let(::add)
-                homePlanner.selectedDestinationStop?.id?.let(::add)
+                if (filterCodes.isEmpty() || homePlanner.showJourneyResultsSheet) {
+                    homePlanner.selectedOriginStop?.id?.let(::add)
+                    homePlanner.selectedDestinationStop?.id?.let(::add)
+                }
                 if (homePlanner.showJourneyResultsSheet) {
                     homePlanner.alternativeStops.forEach { add(it.stop.id) }
                 }
             }
-            val uniqueStops = stops.distinctBy { it.id }
-            if (homePlanner.isManualStopMapSelectionActive) return uniqueStops
+
             if (!showStops) {
                 return if (selectedStop == null && activeBusTracking?.stop == null) emptyList()
                 else uniqueStops.filter { it.id == selectedStop?.id || it.id == activeBusTracking?.stop?.id }
             }
-            if (lineDisplayMode == LineDisplayMode.ALL) return uniqueStops
-            val normalizedSelected = selectedLines.map { it.trim().uppercase() }.toSet()
-            val filterCodes = when {
-                normalizedSelected.isNotEmpty() -> normalizedSelected
-                relevantLineCodes.isNotEmpty() -> relevantLineCodes.map { it.trim().uppercase() }.toSet()
-                else -> emptySet()
-            }
+            if (lineDisplayMode == LineDisplayMode.ALL && normalizedSelected.isEmpty()) return uniqueStops
             if (filterCodes.isEmpty()) {
                 return if (mustIncludeIds.isEmpty()) emptyList()
                 else uniqueStops.filter { it.id in mustIncludeIds }
             }
+
+            // Prefer authoritative route.stops membership for selected lines so stops off the
+            // actual route geometry never leak through loose stop.lines tags.
+            val matchingRoutes = routes.filter { it.code.trim().uppercase() in filterCodes }
+            val authoritativeRouteStopIds = matchingRoutes
+                .flatMap { it.stops }
+                .map { it.id }
+                .toSet()
+            val hasAuthoritativeMatches = authoritativeRouteStopIds.isNotEmpty() &&
+                uniqueStops.any { it.id in authoritativeRouteStopIds }
+
             return uniqueStops.filter { stop ->
-                stop.id in mustIncludeIds || stop.lines.any { it.trim().uppercase() in filterCodes }
+                val isOnSelectedRoute = if (hasAuthoritativeMatches) {
+                    stop.id in authoritativeRouteStopIds
+                } else {
+                    stop.lines.any { it.trim().uppercase() in filterCodes }
+                }
+                isOnSelectedRoute || stop.id in mustIncludeIds
             }
         }
 
@@ -1507,6 +1522,7 @@ class MainMapViewModel(
                 )
             }
         }
+        fitBoundsToLines(setOf(norm))
     }
 
     /**
@@ -1629,6 +1645,22 @@ class MainMapViewModel(
         ) {
             _selectedBus.value = null
         }
+        val currentStop = _selectedStop.value
+        if (currentStop != null && mode == LineDisplayMode.SELECTED && normalized.isNotEmpty()) {
+            val routeStopIds = latestRoutes
+                .filter { it.code.trim().uppercase() in normalized }
+                .flatMap { it.stops }
+                .map { it.id }
+                .toSet()
+            val stopBelongs = if (routeStopIds.isNotEmpty()) {
+                currentStop.id in routeStopIds
+            } else {
+                currentStop.lines.any { it.trim().uppercase() in normalized }
+            }
+            if (!stopBelongs) {
+                _selectedStop.value = null
+            }
+        }
         // Clear stale active journey lock when explicitly browsing lines from the filter sheet
         if (_homePlanner.value.activeJourney != null) {
             clearWalkingState()
@@ -1641,6 +1673,33 @@ class MainMapViewModel(
             }
         }
         _showFilterSheet.value = false
+        if (mode == LineDisplayMode.SELECTED && normalized.isNotEmpty()) {
+            fitBoundsToLines(normalized)
+        }
+    }
+
+    private fun fitBoundsToLines(lineCodes: Set<String>) {
+        val normalized = lineCodes.map { it.trim().uppercase() }.filter { it.isNotEmpty() }.toSet()
+        if (normalized.isEmpty()) return
+        val matchedRoutes = latestRoutes.filter { it.code.trim().uppercase() in normalized }
+        if (matchedRoutes.isEmpty()) return
+        val points = buildList {
+            matchedRoutes.forEach { route ->
+                route.ways.forEach { way ->
+                    addAll(way.points)
+                }
+                route.stops.forEach { stop ->
+                    add(GeoCoord(stop.lat, stop.lon))
+                }
+            }
+        }
+        if (points.isEmpty()) return
+        requestMapBounds(
+            points = points,
+            paddingDp = 36,
+            isPanelCollapsedHint = true,
+            force2D = true,
+        )
     }
 
     fun clearLineFilter() {
@@ -2602,11 +2661,25 @@ class MainMapViewModel(
             from = realGps,
             to = targetCoord,
         )
-        // Enter heading-follow navigation perspective immediately with the best available leg.
-        _isAutoFollowPaused.value = false
-        _compassMode.value = CompassMode.FOLLOW_HEADING
+        // Start in a clean 2D overview fitted from user GPS to the target stop so the user can
+        // immediately see the full walking path and tap the full-width "Vrati pogled" button
+        // to switch into close 3D heading-follow navigation.
+        _isAutoFollowPaused.value = true
+        _compassMode.value = CompassMode.NORTH_UP
         _compassModeToken.update { it + 1 }
         locationService.setTrackingEnabled(true)
+        requestMapBounds(
+            points = buildList {
+                add(realGps)
+                addAll(localFallbackLeg.polyline)
+                add(targetCoord)
+            },
+            paddingDp = 42,
+            selectionToken = startSelToken,
+            isPanelCollapsedHint = true,
+            force2D = true,
+            isWalkingOverview = true,
+        )
 
         val immediateProgress = ValhallaWalkingRouteProvider.evaluateWalkingProgress(localFallbackLeg, realGps)
         val sensorNotice = if (!_compassSensorAvailable.value) {
@@ -2671,6 +2744,20 @@ class MainMapViewModel(
                         com.example.data.model.WalkingNavTarget.TO_DESTINATION ->
                             st.copy(walkToDestLeg = leg, activeNav = nav, errorMessage = sensorNotice)
                     }
+                }
+                if (_isAutoFollowPaused.value && _compassMode.value == CompassMode.NORTH_UP) {
+                    requestMapBounds(
+                        points = buildList {
+                            add(realGps)
+                            addAll(leg.polyline)
+                            add(targetCoord)
+                        },
+                        paddingDp = 42,
+                        selectionToken = startSelToken,
+                        isPanelCollapsedHint = true,
+                        force2D = true,
+                        isWalkingOverview = true,
+                    )
                 }
             }.onFailure { err ->
                 if (journeySelectionSeq.get() != startSelToken) return@onFailure
@@ -3332,6 +3419,8 @@ class MainMapViewModel(
         journeyId: String? = null,
         selectionToken: Long = journeySelectionSeq.get(),
         isPanelCollapsedHint: Boolean = _isJourneyPanelCollapsed.value,
+        force2D: Boolean = false,
+        isWalkingOverview: Boolean = false,
     ) {
         val valid = RouteBoundsCalculator.filterValidDistinct(points).first
         if (valid.isEmpty()) return
@@ -3343,6 +3432,8 @@ class MainMapViewModel(
                 journeyId = journeyId,
                 selectionToken = selectionToken,
                 isPanelCollapsedHint = isPanelCollapsedHint,
+                force2D = force2D,
+                isWalkingOverview = isWalkingOverview,
             )
         }
     }

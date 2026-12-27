@@ -363,7 +363,11 @@ class GpsTimestampAndArrivalFlowTest {
             vm.startWalkingNavigation(WalkingNavTarget.TO_BOARDING_STOP)
             shadowOf(Looper.getMainLooper()).idle()
             assertNotNull(current.activeWalkingNav)
-            assertEquals(CompassMode.FOLLOW_HEADING, current.compassMode)
+            assertEquals(CompassMode.NORTH_UP, current.compassMode)
+            assertTrue(current.isAutoFollowPaused)
+            assertNotNull(current.boundsRequest)
+            assertTrue(current.boundsRequest!!.force2D)
+            assertTrue(current.boundsRequest!!.isWalkingOverview)
             assertFalse(current.hasArrivedAtBoardingStop)
 
             // 1st noisy fix inside 25m -> MUST NOT stop WALK MODE yet

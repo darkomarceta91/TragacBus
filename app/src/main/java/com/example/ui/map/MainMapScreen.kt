@@ -65,7 +65,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -562,7 +564,7 @@ fun MainMapScreen(viewModel: MainMapViewModel) {
         state.homePlanner.showJourneyResultsSheet,
         state.homePlanner.activeJourney,
     ) {
-        if (state.homePlanner.showJourneyResultsSheet || state.homePlanner.activeJourney != null) {
+        if (state.homePlanner.showJourneyResultsSheet && state.homePlanner.activeJourney == null) {
             state.homePlanner.alternativeStops
                 .filter { !it.isPrimary && it.stop.id != state.homePlanner.primaryOriginStopBackup?.id }
                 .map { it.stop.id }
@@ -974,6 +976,10 @@ fun MainMapScreen(viewModel: MainMapViewModel) {
     var latestSeenSelectionToken by remember { mutableLongStateOf(0L) }
     var pendingBoundsRequest by remember { mutableStateOf<MapBoundsRequest?>(null) }
 
+    val composeDensity = LocalDensity.current
+    val statusBarTopPx = WindowInsets.statusBars.getTop(composeDensity)
+    val navBarBottomPx = WindowInsets.navigationBars.getBottom(composeDensity)
+
     fun applySafeBounds(
         map: MapLibreMap,
         req: MapBoundsRequest,
@@ -985,8 +991,12 @@ fun MainMapScreen(viewModel: MainMapViewModel) {
         if (viewportW <= 0 || viewportH <= 0) return false
         val pts = RouteBoundsCalculator.filterValidDistinct(req.points).first
         if (pts.isEmpty()) return true
-        val targetTilt = if (is3DTilt) INITIAL_TILT_3D else TILT_2D
-        val currentBearing = map.cameraPosition.bearing
+        val targetTilt = when {
+            req.force2D -> TILT_2D
+            is3DTilt -> INITIAL_TILT_3D
+            else -> TILT_2D
+        }
+        val currentBearing = if (req.force2D) 0.0 else map.cameraPosition.bearing
 
         if (pts.size < 2 || RouteBoundsCalculator.isDegenerateBounds(pts)) {
             val single = pts.first()
@@ -1003,13 +1013,18 @@ fun MainMapScreen(viewModel: MainMapViewModel) {
 
         val density = context.resources.displayMetrics.density
         val sidePx = (req.paddingDp * density).toInt()
-        val topPx = ((if (latestState.isActiveJourneyFocused) 114f else 156f) * density).toInt()
+        val topPx = statusBarTopPx + ((when {
+            req.isWalkingOverview -> 78f
+            latestState.isActiveJourneyFocused -> 76f
+            else -> 128f
+        }) * density).toInt()
         val rawBottomDp = when {
-            !latestState.isActiveJourneyFocused -> 260f
-            isCollapsed -> 122f
+            req.isWalkingOverview -> 238f
+            !latestState.isActiveJourneyFocused -> if (req.force2D) 220f else 256f
+            isCollapsed -> 136f
             else -> (viewportH / density * 0.44f).coerceIn(220f, 340f)
         }
-        val bottomPx = (rawBottomDp * density).toInt()
+        val bottomPx = navBarBottomPx + (rawBottomDp * density).toInt()
         val safePad = RouteBoundsCalculator.computeSafePaddingPx(
             viewportWidthPx = viewportW,
             viewportHeightPx = viewportH,
@@ -1022,6 +1037,18 @@ fun MainMapScreen(viewModel: MainMapViewModel) {
         pts.forEach { builder.include(LatLng(it.lat, it.lon)) }
         val bounds = builder.build()
 
+        // Clear any lingering Walk Mode camera padding so getCameraForLatLngBounds never offsets.
+        val existingPad = map.cameraPosition.padding
+        if (existingPad != null && existingPad.any { it != 0.0 }) {
+            map.moveCamera(
+                CameraUpdateFactory.newCameraPosition(
+                    CameraPosition.Builder(map.cameraPosition)
+                        .padding(0.0, 0.0, 0.0, 0.0)
+                        .build()
+                )
+            )
+        }
+
         val computed = map.getCameraForLatLngBounds(
             bounds,
             intArrayOf(safePad.left, safePad.top, safePad.right, safePad.bottom),
@@ -1033,7 +1060,9 @@ fun MainMapScreen(viewModel: MainMapViewModel) {
             computedTarget != null &&
             RouteBoundsCalculator.isValidBanjaLukaLatLng(computedTarget.latitude, computedTarget.longitude)
         ) {
-            val clampedZoom = RouteBoundsCalculator.clampRouteZoom(computed.zoom, pts.size)
+            // Slight zoom-out safety margin on 2D route/walk overviews prevents endpoints hugging edges.
+            val rawZoom = if (req.force2D) computed.zoom - 0.12 else computed.zoom
+            val clampedZoom = RouteBoundsCalculator.clampRouteZoom(rawZoom, pts.size)
             val pos = CameraPosition.Builder()
                 .target(computedTarget)
                 .zoom(clampedZoom)
@@ -1041,7 +1070,7 @@ fun MainMapScreen(viewModel: MainMapViewModel) {
                 .bearing(0.0)
                 .padding(0.0, 0.0, 0.0, 0.0)
                 .build()
-            map.animateCamera(CameraUpdateFactory.newCameraPosition(pos), 700)
+            map.animateCamera(CameraUpdateFactory.newCameraPosition(pos), 650)
         } else {
             // Safe fallback clearing any stale Walk Mode camera padding.
             val fallbackCenter = LatLng(
@@ -1591,41 +1620,6 @@ fun MainMapScreen(viewModel: MainMapViewModel) {
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     horizontalAlignment = Alignment.End,
                 ) {
-                    AnimatedVisibility(
-                        visible = isWalkingNavActive && state.isAutoFollowPaused,
-                        enter = fadeIn(tween(180)) + slideInVertically(tween(180)) { it / 2 },
-                        exit = fadeOut(tween(150)) + slideOutVertically(tween(150)) { it / 2 },
-                    ) {
-                        Surface(
-                            onClick = viewModel::restoreWalkView,
-                            shape = RoundedCornerShape(14.dp),
-                            color = colors.accentStrong,
-                            contentColor = colors.onAccent,
-                            shadowElevation = if (isDark) 6.dp else 4.dp,
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .testTag("walk_recenter_view_button"),
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.CenterFocusStrong,
-                                    contentDescription = stringResource(R.string.cd_walk_recenter_view),
-                                    tint = colors.onAccent,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                                Text(
-                                    text = stringResource(R.string.walk_recenter_view_button),
-                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                                    color = colors.onAccent,
-                                    maxLines = 1,
-                                )
-                            }
-                        }
-                    }
                     val isGpsActive = state.locationState.hasPermission &&
                         state.locationState.isGpsEnabled &&
                         state.locationState.isTrackingEnabled
@@ -1645,6 +1639,57 @@ fun MainMapScreen(viewModel: MainMapViewModel) {
                             }
                         },
                     )
+                }
+            }
+
+            // Prominent full-width "Vrati pogled" CTA whenever walk mode is in 2D overview / paused follow
+            AnimatedVisibility(
+                visible = isWalkingNavActive && state.isAutoFollowPaused,
+                enter = fadeIn(tween(180)) + slideInVertically(tween(180)) { it / 2 },
+                exit = fadeOut(tween(150)) + slideOutVertically(tween(150)) { it / 2 },
+            ) {
+                Surface(
+                    onClick = viewModel::restoreWalkView,
+                    shape = RoundedCornerShape(16.dp),
+                    color = colors.accentStrong,
+                    contentColor = colors.onAccent,
+                    border = BorderStroke(1.5.dp, Color.White.copy(alpha = if (isDark) 0.28f else 0.40f)),
+                    shadowElevation = if (isDark) 8.dp else 5.dp,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 52.dp)
+                        .testTag("walk_recenter_view_button"),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.CenterFocusStrong,
+                            contentDescription = stringResource(R.string.cd_walk_recenter_view),
+                            tint = colors.onAccent,
+                            modifier = Modifier.size(22.dp),
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column(horizontalAlignment = Alignment.Start) {
+                            Text(
+                                text = stringResource(R.string.walk_recenter_view_button),
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                color = colors.onAccent,
+                                maxLines = 1,
+                            )
+                            Text(
+                                text = stringResource(R.string.walk_recenter_view_hint),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.onAccent.copy(alpha = 0.88f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
                 }
             }
 

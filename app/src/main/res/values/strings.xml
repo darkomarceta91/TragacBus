@@ -430,6 +430,7 @@
 
     <!-- Walk View Recenter -->
     <string name="walk_recenter_view_button">Vrati pogled</string>
+    <string name="walk_recenter_view_hint">Dodirni za 3D praćenje rute</string>
     <string name="cd_walk_recenter_view">Vrati kameru na bliski 3D prikaz praćenja</string>
 
     <!-- Destination History & Favorites -->
